@@ -1,4 +1,4 @@
-- [ElevenLabs PVC](elevenlabs-pvc.md) — Professional Voice Cloning needs NO verification on this account; flow + ready = any `fine_tuning.state` == `fine_tuned`, samples ≥30s, stream large uploads.
+- [ElevenLabs PVC](elevenlabs-pvc.md) — Pro Voice Cloning: no verification here; `/train` no-ops until the sample is processed (re-kick from status poll); Urdu often detected as `hi`.
 - [ElevenLabs TTS model & languages](elevenlabs-language-model.md) — `eleven_multilingual_v2` lacks Urdu/Pashto (silently mispronounces); use `eleven_v3` (70+ langs, 5000-char cap) for TTS.
 - [ElevenLabs runtime credentials](elevenlabs-runtime-credentials.md) — deployed server needs a user `ELEVENLABS_API_KEY` or connector; managed-billing external API is sandbox-only, not runtime.
 - [Secrets in sandbox](env-secrets-in-sandbox.md) — code_execution notebook can't see project env secrets; use the bash tool (`$VAR`) for secret-bearing calls.

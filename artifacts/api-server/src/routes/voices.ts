@@ -60,6 +60,17 @@ router.get("/voices", async (req, res): Promise<void> => {
       training.map(async (v) => {
         try {
           const state = await getVoiceTrainingState(v.voiceId);
+          if (state.needsTrainKick) {
+            // The sample finished processing but fine-tuning never began — the
+            // create flow's /train call fires before the dataset is ready and is
+            // a no-op. Kick training off now (idempotent; ElevenLabs returns ok).
+            await trainProfessionalVoice(v.voiceId).catch((err) =>
+              req.log.warn(
+                { voiceId: v.voiceId, err: String(err) },
+                "Re-train kick failed",
+              ),
+            );
+          }
           const nextPreview = state.previewUrl ?? v.previewUrl;
           if (state.status !== v.status || nextPreview !== v.previewUrl) {
             await db

@@ -220,6 +220,7 @@ const FAILED_STATE_RE = /fail|error|cancel/i;
 export async function getVoiceTrainingState(voiceId: string): Promise<{
   status: TrainingStatus;
   previewUrl: string | null;
+  needsTrainKick: boolean;
 }> {
   const res = await fetch(`${BASE_URL}/voices/${voiceId}`, {
     headers: { "xi-api-key": getApiKey() },
@@ -229,7 +230,10 @@ export async function getVoiceTrainingState(voiceId: string): Promise<{
   }
   const data = (await res.json()) as {
     preview_url?: string | null;
-    fine_tuning?: { state?: Record<string, string> };
+    fine_tuning?: {
+      state?: Record<string, string>;
+      is_allowed_to_fine_tune?: boolean;
+    };
   };
 
   const states = data.fine_tuning?.state ?? {};
@@ -244,5 +248,17 @@ export async function getVoiceTrainingState(voiceId: string): Promise<{
     status = "failed";
   }
 
-  return { status, previewUrl: data.preview_url ?? null };
+  // ElevenLabs must first PROCESS an uploaded PVC sample (transcribe + slice it
+  // into a dataset) before fine-tuning can begin. While it processes,
+  // is_allowed_to_fine_tune is false and every model state is "not_started".
+  // Calling /train during this window (as the create flow does right after
+  // upload) is a no-op. Once processing completes the flag flips true; if no
+  // model has started training yet we must (re-)issue /train. Surfacing this
+  // lets the GET /voices sync kick training off, making the async flow
+  // self-healing no matter when the dataset becomes ready.
+  const isAllowed = data.fine_tuning?.is_allowed_to_fine_tune === true;
+  const anyStarted = allValues.some((s) => s !== "not_started");
+  const needsTrainKick = status === "training" && isAllowed && !anyStarted;
+
+  return { status, previewUrl: data.preview_url ?? null, needsTrainKick };
 }
