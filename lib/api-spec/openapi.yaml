@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: voices
+    description: Voice cloning operations
+  - name: generations
+    description: Speech generation operations
+  - name: stats
+    description: Summary statistics
 paths:
   /healthz:
     get:
@@ -24,6 +30,150 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /voices:
+    get:
+      operationId: listVoices
+      tags: [voices]
+      summary: List cloned voices
+      responses:
+        "200":
+          description: List of cloned voices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Voice"
+    post:
+      operationId: createVoice
+      tags: [voices]
+      summary: Clone a new voice from an audio sample
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VoiceInput"
+      responses:
+        "201":
+          description: Voice cloned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Voice"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Cloning provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /voices/{voiceId}:
+    delete:
+      operationId: deleteVoice
+      tags: [voices]
+      summary: Delete a cloned voice
+      parameters:
+        - name: voiceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /generations:
+    get:
+      operationId: listGenerations
+      tags: [generations]
+      summary: List speech generations (newest first)
+      responses:
+        "200":
+          description: List of generations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Generation"
+    post:
+      operationId: createGeneration
+      tags: [generations]
+      summary: Generate speech in a cloned voice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerationInput"
+      responses:
+        "201":
+          description: Speech generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Generation"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Voice not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Generation provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /generations/{id}:
+    delete:
+      operationId: deleteGeneration
+      tags: [generations]
+      summary: Delete a generation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /summary:
+    get:
+      operationId: getSummary
+      tags: [stats]
+      summary: Get usage summary
+      responses:
+        "200":
+          description: Usage summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Summary"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +183,83 @@ components:
           type: string
       required:
         - status
-
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    Voice:
+      type: object
+      required: [id, voiceId, name, createdAt]
+      properties:
+        id:
+          type: integer
+        voiceId:
+          type: string
+          description: Provider voice identifier
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        previewUrl:
+          type: ["string", "null"]
+          description: URL to a short preview clip of the voice
+        createdAt:
+          type: string
+    VoiceInput:
+      type: object
+      required: [name, sampleAudioBase64, sampleMimeType]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        description:
+          type: string
+        sampleAudioBase64:
+          type: string
+          description: Base64-encoded audio sample of the voice to clone
+        sampleMimeType:
+          type: string
+          description: MIME type of the audio sample (e.g. audio/wav, audio/mpeg)
+    Generation:
+      type: object
+      required: [id, voiceName, text, audioUrl, charCount, createdAt]
+      properties:
+        id:
+          type: integer
+        voiceId:
+          type: ["integer", "null"]
+        voiceName:
+          type: string
+        text:
+          type: string
+        audioUrl:
+          type: string
+          description: URL to fetch the generated audio
+        charCount:
+          type: integer
+        createdAt:
+          type: string
+    GenerationInput:
+      type: object
+      required: [voiceId, text]
+      properties:
+        voiceId:
+          type: integer
+        text:
+          type: string
+          minLength: 1
+    Summary:
+      type: object
+      required: [voiceCount, generationCount, totalCharacters]
+      properties:
+        voiceCount:
+          type: integer
+        generationCount:
+          type: integer
+        totalCharacters:
+          type: integer
+        lastGeneratedAt:
+          type: ["string", "null"]

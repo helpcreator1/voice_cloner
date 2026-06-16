@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Voice Clone Guide"
+version = "1.0.0"
+id = "artifacts/voice-clone-guide"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18797
+
+[services.development]
+run = "pnpm --filter @workspace/voice-clone-guide run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voice-clone-guide", "run", "build" ]
+publicDir = "artifacts/voice-clone-guide/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18797"
+BASE_PATH = "/"
