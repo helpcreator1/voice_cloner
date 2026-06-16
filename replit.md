@@ -1,6 +1,6 @@
 # Echo — Voice Cloner
 
-Clone a voice via ElevenLabs two ways — Instant (a short sample, ready in seconds) or Professional (a long sample up to ~150MB for studio-grade accuracy, trained asynchronously) — then type any text and hear it spoken back in that cloned voice.
+Clone a voice via ElevenLabs two ways — Instant (a short sample, ready in seconds) or Professional (a long sample up to ~500MB for studio-grade accuracy, trained asynchronously) — then type any text and hear it spoken back in that cloned voice.
 
 ## Run & Operate
 
@@ -33,7 +33,7 @@ Clone a voice via ElevenLabs two ways — Instant (a short sample, ready in seco
 
 - ElevenLabs powers cloning and TTS. Instant cloning uses `/v1/voices/add`; Professional Voice Cloning (PVC) uses `/v1/voices/pvc` → `/v1/voices/pvc/{id}/samples` (each sample ≥30s) → `/v1/voices/pvc/{id}/train`, then polls `GET /v1/voices/{id}` where `fine_tuning.state.eleven_multilingual_v2 === "fine_tuned"` means ready. TTS via `/v1/text-to-speech`. Requires a PAID ElevenLabs plan. Key stored as `ELEVENLABS_API_KEY` secret.
 - Voices carry a `type` (`instant`|`professional`) and `status` (`ready`|`training`|`failed`). Instant voices are `ready` immediately; professional voices start `training` and flip to `ready` lazily — `GET /api/voices` live-syncs any training voice from ElevenLabs. Generating speech with a non-ready voice returns 409.
-- Instant samples are sent to the API as base64 JSON. Professional samples (up to ~150MB) stream as a raw `application/octet-stream` body straight to a temp file (no base64 inflation, manual backpressure, 150MB cap) and upload to ElevenLabs via `fs.openAsBlob`. Generated audio is stored as Postgres `bytea` and served via `GET /api/audio/:id`.
+- Instant samples are sent to the API as base64 JSON. Professional samples (up to ~500MB) stream as a raw `application/octet-stream` body straight to a temp file (no base64 inflation, manual backpressure, 500MB cap) and upload to ElevenLabs via `fs.openAsBlob`. Generated audio is stored as Postgres `bytea` and served via `GET /api/audio/:id`.
 - Generations keep a `voiceName` snapshot and use `ON DELETE SET NULL` so deleting a voice doesn't delete its past generations.
 - Costly endpoints (clone, generate) are protected by a simple in-memory per-IP rate limiter. There is NO user auth — `/api/audio/:id` and all endpoints are public.
 

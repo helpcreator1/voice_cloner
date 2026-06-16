@@ -251,7 +251,7 @@ export default function Studio() {
           <p className="text-xs text-muted-foreground -mt-2">
             {mode === "instant"
               ? "Fast clone from a short clip (~30s–2min). Ready in seconds."
-              : "Highest accuracy from a long file (30 min – 1 hour ideal, up to 150MB). Trains for a few hours — no verification needed."}
+              : "Highest accuracy from a long file (30 min – 3 hours ideal, up to 500MB). Trains for a few hours — no verification needed."}
           </p>
 
           <div className="space-y-4">
@@ -306,7 +306,7 @@ export default function Studio() {
                           Choose audio file
                         </span>
                         <span className="text-xs text-muted-foreground text-center">
-                          WAV, MP3, M4A, FLAC up to 150MB.
+                          WAV, MP3, M4A, FLAC up to 500MB.
                           <br />
                           Sample must be at least 30 seconds.
                         </span>

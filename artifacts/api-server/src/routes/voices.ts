@@ -30,7 +30,7 @@ const cloneLimiter = rateLimit({ windowMs: 60_000, max: 5 });
 // so it gets a tighter limit.
 const pvcLimiter = rateLimit({ windowMs: 60_000, max: 2 });
 
-const MAX_PVC_BYTES = 150 * 1024 * 1024; // 150MB
+const MAX_PVC_BYTES = 500 * 1024 * 1024; // 500MB
 
 function serialize(voice: typeof voicesTable.$inferSelect) {
   return {
@@ -234,7 +234,7 @@ router.post(
         // and the client would see a network error instead of the 413.
         res
           .status(413)
-          .json({ error: "Audio sample is too large (max 150MB)." });
+          .json({ error: "Audio sample is too large (max 500MB)." });
         res.on("finish", () => req.destroy());
         return;
       }

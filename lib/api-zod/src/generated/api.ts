@@ -48,7 +48,7 @@ export const CreateVoiceBody = zod.object({
 
 
 /**
- * Uploads a long audio sample (up to ~150MB) for Professional Voice Cloning. The raw audio bytes are sent as the request body and metadata is passed as query parameters. The returned voice starts in the "training" state and becomes "ready" once ElevenLabs finishes fine-tuning, which can take hours.
+ * Uploads a long audio sample (up to ~500MB) for Professional Voice Cloning. The raw audio bytes are sent as the request body and metadata is passed as query parameters. The returned voice starts in the "training" state and becomes "ready" once ElevenLabs finishes fine-tuning, which can take hours.
 
  * @summary Clone a high-accuracy voice from a long audio sample (async training)
  */
