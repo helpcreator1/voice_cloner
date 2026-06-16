@@ -1,0 +1,1 @@
+- [ElevenLabs runtime credentials](elevenlabs-runtime-credentials.md) — deployed app needs a user API key or connector; managed-billing external API is agent-side only, not runtime.

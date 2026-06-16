@@ -1,6 +1,6 @@
-# [Project name]
+# Echo — Voice Cloner
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Upload or record a short voice sample, clone it via ElevenLabs, then type any text and hear it spoken back in that cloned voice.
 
 ## Run & Operate
 
@@ -22,23 +22,33 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- API contract (source of truth): `lib/api-spec/openapi.yaml` → run codegen to regenerate hooks + Zod schemas
+- DB schema: `lib/db/src/schema/` (`voices.ts`, `generations.ts`)
+- Backend routes: `artifacts/api-server/src/routes/` (`voices.ts`, `generations.ts`, `summary.ts`)
+- ElevenLabs client: `artifacts/api-server/src/lib/elevenlabs.ts`
+- Rate limiter: `artifacts/api-server/src/middlewares/rateLimit.ts`
+- Frontend (Echo UI): `artifacts/voice-clone-guide/src/` (Studio + Library pages). Slug is `voice-clone-guide` (legacy name) but the product is "Echo".
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- ElevenLabs powers voice cloning (`/v1/voices/add`) and TTS (`/v1/text-to-speech`). Requires a PAID ElevenLabs plan for Instant Voice Cloning. Key stored as `ELEVENLABS_API_KEY` secret.
+- Audio samples are sent to the API as base64 JSON (no file-upload/object-storage); generated audio is stored as Postgres `bytea` and served via `GET /api/audio/:id`.
+- Generations keep a `voiceName` snapshot and use `ON DELETE SET NULL` so deleting a voice doesn't delete its past generations.
+- Costly endpoints (clone, generate) are protected by a simple in-memory per-IP rate limiter. There is NO user auth — `/api/audio/:id` and all endpoints are public.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Two pages: Studio (clone a voice in step 1, generate speech in step 2) and Library (manage cloned voices and past generations with playback/download/delete).
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Wants a real, working product over tutorials/walkthroughs. Keep things simple and functional.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Instant Voice Cloning fails without a paid ElevenLabs plan — the API surfaces a clear upgrade message.
+- JSON body limit raised to 25mb in `app.ts` to accommodate base64 audio samples.
+- No user auth: if deployed publicly, anyone can spend the owner's ElevenLabs quota (rate limiting mitigates but does not eliminate this).
 
 ## Pointers
 
