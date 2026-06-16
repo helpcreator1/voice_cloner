@@ -15,12 +15,14 @@ export function uploadProfessionalVoice(params: {
   file: File;
   name: string;
   description?: string;
+  language?: string;
   onProgress?: (p: UploadProgress) => void;
 }): Promise<Voice> {
-  const { file, name, description, onProgress } = params;
+  const { file, name, description, language, onProgress } = params;
 
   const qs = new URLSearchParams({ name });
   if (description) qs.set("description", description);
+  if (language) qs.set("language", language);
   const url = `/api/voices/professional?${qs.toString()}`;
 
   return new Promise<Voice>((resolve, reject) => {

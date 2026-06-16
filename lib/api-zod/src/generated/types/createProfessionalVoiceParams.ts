@@ -12,4 +12,9 @@ export type CreateProfessionalVoiceParams = {
  */
 name: string;
 description?: string;
+/**
+ * ISO language code of the speech in the uploaded sample (e.g. "ur" for Urdu). Sets the clone's primary language so its accent is natural; generation can still target any language eleven_v3 supports.
+
+ */
+language?: string;
 };

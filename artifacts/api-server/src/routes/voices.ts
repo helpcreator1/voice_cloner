@@ -151,6 +151,15 @@ router.post(
       typeof req.query.description === "string" && req.query.description.trim()
         ? req.query.description.trim()
         : undefined;
+    // ISO language code of the sample's speech (accent hint for the clone).
+    // Accept only a well-formed 2-3 letter code; otherwise fall back to the
+    // createProfessionalVoice default. ElevenLabs validates the actual value and
+    // surfaces a 400 we already handle if the code is unsupported.
+    const language =
+      typeof req.query.language === "string" &&
+      /^[a-z]{2,3}$/.test(req.query.language.trim().toLowerCase())
+        ? req.query.language.trim().toLowerCase()
+        : undefined;
 
     if (!name) {
       res.status(400).json({ error: "Voice name is required" });
@@ -253,7 +262,7 @@ router.post(
 
     let remoteVoiceId: string | undefined;
     try {
-      remoteVoiceId = await createProfessionalVoice({ name });
+      remoteVoiceId = await createProfessionalVoice({ name, language });
       await uploadProfessionalSample({
         voiceId: remoteVoiceId,
         filePath: tmpPath,

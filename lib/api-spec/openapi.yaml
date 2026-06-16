@@ -95,6 +95,15 @@ paths:
           required: false
           schema:
             type: string
+        - name: language
+          in: query
+          required: false
+          description: >
+            ISO language code of the speech in the uploaded sample (e.g. "ur" for
+            Urdu). Sets the clone's primary language so its accent is natural;
+            generation can still target any language eleven_v3 supports.
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -327,6 +336,7 @@ components:
         text:
           type: string
           minLength: 1
+          maxLength: 5000
     Summary:
       type: object
       required: [voiceCount, generationCount, totalCharacters]

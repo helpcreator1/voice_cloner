@@ -57,7 +57,8 @@ export const CreateVoiceBody = zod.object({
 
 export const CreateProfessionalVoiceQueryParams = zod.object({
   "name": zod.coerce.string().min(1),
-  "description": zod.coerce.string().optional()
+  "description": zod.coerce.string().optional(),
+  "language": zod.coerce.string().optional().describe('ISO language code of the speech in the uploaded sample (e.g. \"ur\" for Urdu). Sets the clone\'s primary language so its accent is natural; generation can still target any language eleven_v3 supports.\n')
 })
 
 
@@ -87,12 +88,13 @@ export const ListGenerationsResponse = zod.array(ListGenerationsResponseItem)
 /**
  * @summary Generate speech in a cloned voice
  */
+export const createGenerationBodyTextMax = 5000;
 
 
 
 export const CreateGenerationBody = zod.object({
   "voiceId": zod.number(),
-  "text": zod.string().min(1)
+  "text": zod.string().min(1).max(createGenerationBodyTextMax)
 })
 
 

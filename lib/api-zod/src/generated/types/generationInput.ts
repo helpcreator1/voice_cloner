@@ -8,6 +8,9 @@
 
 export interface GenerationInput {
   voiceId: number;
-  /** @minLength 1 */
+  /**
+     * @minLength 1
+     * @maxLength 5000
+     */
   text: string;
 }

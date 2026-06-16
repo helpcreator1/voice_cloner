@@ -87,8 +87,11 @@ export async function textToSpeech(params: {
         Accept: "audio/mpeg",
       },
       body: JSON.stringify({
+        // eleven_v3 supports 70+ languages (incl. Urdu & Pashto, which
+        // eleven_multilingual_v2 does NOT) and auto-detects the language from
+        // the text. Per-request text is capped at 5000 chars by this model.
         text: params.text,
-        model_id: "eleven_multilingual_v2",
+        model_id: "eleven_v3",
       }),
     },
   );
@@ -208,10 +211,11 @@ const READY_STATES = new Set(["fine_tuned"]);
 const FAILED_STATE_RE = /fail|error|cancel/i;
 
 /**
- * Query the live fine-tuning state of a (professional) voice. We key off the
- * TTS model used for generation (eleven_multilingual_v2) but also scan all
- * model states defensively so we don't get stuck if the success/failure label
- * shifts across models.
+ * Query the live fine-tuning state of a (professional) voice. The model key
+ * that gets fine-tuned depends on the voice's language (e.g. an Urdu PVC may
+ * fine-tune a different model than eleven_multilingual_v2), so we treat the
+ * voice as ready as soon as ANY model state reaches the terminal "fine_tuned"
+ * label rather than keying off one specific model.
  */
 export async function getVoiceTrainingState(voiceId: string): Promise<{
   status: TrainingStatus;
@@ -229,13 +233,12 @@ export async function getVoiceTrainingState(voiceId: string): Promise<{
   };
 
   const states = data.fine_tuning?.state ?? {};
-  const target = states["eleven_multilingual_v2"];
   const allValues = Object.values(states).filter(
     (s): s is string => typeof s === "string",
   );
 
   let status: TrainingStatus = "training";
-  if (typeof target === "string" && READY_STATES.has(target)) {
+  if (allValues.some((s) => READY_STATES.has(s))) {
     status = "ready";
   } else if (allValues.some((s) => FAILED_STATE_RE.test(s))) {
     status = "failed";

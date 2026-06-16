@@ -37,6 +37,22 @@ import {
 
 type CloneMode = "instant" | "professional";
 
+// Languages offered for Professional clones. The choice sets the voice's
+// primary language so its accent is natural; generation can still target any
+// language the TTS model supports (eleven_v3 covers 70+, incl. Urdu & Pashto).
+const PRO_LANGUAGES = [
+  { code: "ur", label: "Urdu" },
+  { code: "en", label: "English" },
+  { code: "hi", label: "Hindi" },
+  { code: "ar", label: "Arabic" },
+  { code: "ps", label: "Pashto" },
+  { code: "es", label: "Spanish" },
+  { code: "fr", label: "French" },
+  { code: "de", label: "German" },
+  { code: "pt", label: "Portuguese" },
+  { code: "tr", label: "Turkish" },
+];
+
 export default function Studio() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -63,6 +79,7 @@ export default function Studio() {
 
   // Professional upload state
   const [proFile, setProFile] = useState<File | null>(null);
+  const [proLanguage, setProLanguage] = useState("ur");
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const proFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -130,6 +147,7 @@ export default function Studio() {
         file: proFile,
         name: voiceName.trim(),
         description: voiceDescription || undefined,
+        language: proLanguage,
         onProgress: (p) =>
           setUploadPct(Math.round((p.loaded / p.total) * 100)),
       });
@@ -293,6 +311,27 @@ export default function Studio() {
             ) : (
               <>
                 <div className="space-y-2">
+                  <Label>Sample Language</Label>
+                  <Select value={proLanguage} onValueChange={setProLanguage}>
+                    <SelectTrigger className="bg-background/50 h-12">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {PRO_LANGUAGES.map((l) => (
+                        <SelectItem key={l.code} value={l.code}>
+                          {l.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Pick the language spoken in your recording for the most
+                    natural accent. You can still generate speech in other
+                    supported languages afterward.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
                   <Label>Long Audio File</Label>
                   <div className="bg-card border border-border rounded-2xl p-6">
                     {!proFile ? (
@@ -454,13 +493,14 @@ export default function Studio() {
             <div className="space-y-2 relative">
               <Label>Text to Speak</Label>
               <Textarea
-                placeholder="Type something magical..."
+                placeholder="Type something in any language…"
                 value={textToGenerate}
                 onChange={(e) => setTextToGenerate(e.target.value)}
+                maxLength={5000}
                 className="bg-background/50 min-h-[160px] resize-none text-lg p-4"
               />
               <div className="absolute bottom-3 right-3 text-xs text-muted-foreground font-mono bg-background/80 px-2 py-1 rounded-md backdrop-blur-sm">
-                {textToGenerate.length} chars
+                {textToGenerate.length} / 5000
               </div>
             </div>
 
