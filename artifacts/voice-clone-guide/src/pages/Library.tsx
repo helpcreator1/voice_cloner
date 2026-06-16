@@ -10,15 +10,56 @@ import {
 } from "@workspace/api-client-react";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { Button } from "@/components/ui/button";
-import { Trash2, Waves, MessageSquareQuote, Calendar } from "lucide-react";
+import {
+  Trash2,
+  Waves,
+  MessageSquareQuote,
+  Calendar,
+  Crown,
+  Zap,
+  Loader2,
+  CheckCircle2,
+  AlertTriangle,
+} from "lucide-react";
 import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
+import type { Voice } from "@workspace/api-client-react";
+
+function VoiceStatusBadge({ voice }: { voice: Voice }) {
+  if (voice.status === "training") {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+        <Loader2 className="w-3 h-3 animate-spin" /> Training
+      </span>
+    );
+  }
+  if (voice.status === "failed") {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-destructive/15 text-destructive">
+        <AlertTriangle className="w-3 h-3" /> Failed
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+      <CheckCircle2 className="w-3 h-3" /> Ready
+    </span>
+  );
+}
 
 export default function Library() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
-  const { data: voices = [], isLoading: isLoadingVoices } = useListVoices({ query: { queryKey: getListVoicesQueryKey() } });
+  const { data: voices = [], isLoading: isLoadingVoices } = useListVoices({
+    query: {
+      queryKey: getListVoicesQueryKey(),
+      refetchInterval: (query) => {
+        const data = query.state.data as Voice[] | undefined;
+        return data?.some((v) => v.status === "training") ? 12_000 : false;
+      },
+    },
+  });
   const { data: generations = [], isLoading: isLoadingGenerations } = useListGenerations({ query: { queryKey: getListGenerationsQueryKey() } });
 
   const deleteVoice = useDeleteVoice();
@@ -78,9 +119,19 @@ export default function Library() {
               {voices.map(voice => (
                 <div key={voice.id} className="bg-card border border-border p-5 rounded-2xl flex flex-col gap-4 hover:border-primary/50 transition-colors">
                   <div className="flex justify-between items-start">
-                    <div>
-                      <h3 className="font-bold text-lg">{voice.name}</h3>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1 mt-1">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-lg flex items-center gap-1.5 truncate">
+                        {voice.type === "professional" ? (
+                          <Crown className="w-4 h-4 text-primary shrink-0" />
+                        ) : (
+                          <Zap className="w-4 h-4 text-muted-foreground shrink-0" />
+                        )}
+                        <span className="truncate">{voice.name}</span>
+                      </h3>
+                      <div className="flex items-center gap-2 mt-2">
+                        <VoiceStatusBadge voice={voice} />
+                      </div>
+                      <div className="text-xs text-muted-foreground flex items-center gap-1 mt-2">
                         <Calendar className="w-3 h-3" /> {format(new Date(voice.createdAt), "MMM d, yyyy")}
                       </div>
                     </div>
@@ -88,7 +139,13 @@ export default function Library() {
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
-                  {voice.previewUrl && (
+                  {voice.status === "training" && (
+                    <p className="text-xs text-muted-foreground mt-auto pt-2 leading-relaxed">
+                      Training in progress. This voice becomes usable once
+                      ElevenLabs finishes — it can take a few hours.
+                    </p>
+                  )}
+                  {voice.status === "ready" && voice.previewUrl && (
                     <div className="mt-auto pt-2">
                       <AudioPlayer src={voice.previewUrl} />
                     </div>

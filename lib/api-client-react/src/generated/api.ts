@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CreateProfessionalVoiceParams,
   Error,
   Generation,
   GenerationInput,
@@ -265,6 +266,87 @@ export const useCreateVoice = <TError = ErrorType<Error>,
         TContext
       > => {
       return useMutation(getCreateVoiceMutationOptions(options));
+    }
+
+export const getCreateProfessionalVoiceUrl = (params: CreateProfessionalVoiceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/voices/professional?${stringifiedParams}` : `/api/voices/professional`
+}
+
+/**
+ * Uploads a long audio sample (up to ~150MB) for Professional Voice Cloning. The raw audio bytes are sent as the request body and metadata is passed as query parameters. The returned voice starts in the "training" state and becomes "ready" once ElevenLabs finishes fine-tuning, which can take hours.
+
+ * @summary Clone a high-accuracy voice from a long audio sample (async training)
+ */
+export const createProfessionalVoice = async (createProfessionalVoiceBody: Blob,
+    params: CreateProfessionalVoiceParams, options?: RequestInit): Promise<Voice> => {
+
+  return customFetch<Voice>(getCreateProfessionalVoiceUrl(params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', ...options?.headers },
+    body: JSON.stringify(
+      createProfessionalVoiceBody,)
+  }
+);}
+
+
+
+
+export const getCreateProfessionalVoiceMutationOptions = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProfessionalVoice>>, TError,{data: BodyType<Blob>;params: CreateProfessionalVoiceParams}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProfessionalVoice>>, TError,{data: BodyType<Blob>;params: CreateProfessionalVoiceParams}, TContext> => {
+
+const mutationKey = ['createProfessionalVoice'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProfessionalVoice>>, {data: BodyType<Blob>;params: CreateProfessionalVoiceParams}> = (props) => {
+          const {data,params} = props ?? {};
+
+          return  createProfessionalVoice(data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProfessionalVoiceMutationResult = NonNullable<Awaited<ReturnType<typeof createProfessionalVoice>>>
+    export type CreateProfessionalVoiceMutationBody = BodyType<Blob>
+    export type CreateProfessionalVoiceMutationError = ErrorType<Error>
+
+    /**
+ * @summary Clone a high-accuracy voice from a long audio sample (async training)
+ */
+export const useCreateProfessionalVoice = <TError = ErrorType<Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProfessionalVoice>>, TError,{data: BodyType<Blob>;params: CreateProfessionalVoiceParams}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof createProfessionalVoice>>,
+        TError,
+        {data: BodyType<Blob>;params: CreateProfessionalVoiceParams},
+        TContext
+      > => {
+      return useMutation(getCreateProfessionalVoiceMutationOptions(options));
     }
 
 export const getDeleteVoiceUrl = (voiceId: number,) => {

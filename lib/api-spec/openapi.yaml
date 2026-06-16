@@ -73,6 +73,66 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /voices/professional:
+    post:
+      operationId: createProfessionalVoice
+      tags: [voices]
+      summary: Clone a high-accuracy voice from a long audio sample (async training)
+      description: >
+        Uploads a long audio sample (up to ~150MB) for Professional Voice Cloning.
+        The raw audio bytes are sent as the request body and metadata is passed as
+        query parameters. The returned voice starts in the "training" state and
+        becomes "ready" once ElevenLabs finishes fine-tuning, which can take hours.
+      parameters:
+        - name: name
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+        - name: description
+          in: query
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Professional voice created and training started
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Voice"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "413":
+          description: Audio sample too large
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "502":
+          description: Cloning provider error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /voices/{voiceId}:
     delete:
       operationId: deleteVoice
@@ -136,6 +196,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Voice is not ready yet (still training)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "502":
           description: Generation provider error
           content:
@@ -192,7 +258,7 @@ components:
         - error
     Voice:
       type: object
-      required: [id, voiceId, name, createdAt]
+      required: [id, voiceId, name, type, status, createdAt]
       properties:
         id:
           type: integer
@@ -206,6 +272,16 @@ components:
         previewUrl:
           type: ["string", "null"]
           description: URL to a short preview clip of the voice
+        type:
+          type: string
+          enum: [instant, professional]
+          description: Cloning method used for this voice
+        status:
+          type: string
+          enum: [ready, training, failed]
+          description: >
+            Readiness state. Instant voices are "ready" immediately.
+            Professional voices train asynchronously and become "ready" once done.
         createdAt:
           type: string
     VoiceInput:

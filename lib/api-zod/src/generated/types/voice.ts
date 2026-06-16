@@ -5,6 +5,8 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { VoiceStatus } from './voiceStatus';
+import type { VoiceType } from './voiceType';
 
 export interface Voice {
   id: number;
@@ -18,5 +20,10 @@ export interface Voice {
      * @nullable
      */
   previewUrl?: string | null;
+  /** Cloning method used for this voice */
+  type: VoiceType;
+  /** Readiness state. Instant voices are "ready" immediately. Professional voices train asynchronously and become "ready" once done.
+   */
+  status: VoiceStatus;
   createdAt: string;
 }

@@ -26,6 +26,8 @@ export const ListVoicesResponseItem = zod.object({
   "name": zod.string(),
   "description": zod.string().nullish(),
   "previewUrl": zod.string().nullish().describe('URL to a short preview clip of the voice'),
+  "type": zod.enum(['instant', 'professional']).describe('Cloning method used for this voice'),
+  "status": zod.enum(['ready', 'training', 'failed']).describe('Readiness state. Instant voices are \"ready\" immediately. Professional voices train asynchronously and become \"ready\" once done.\n'),
   "createdAt": zod.string()
 })
 export const ListVoicesResponse = zod.array(ListVoicesResponseItem)
@@ -42,6 +44,20 @@ export const CreateVoiceBody = zod.object({
   "description": zod.string().optional(),
   "sampleAudioBase64": zod.string().describe('Base64-encoded audio sample of the voice to clone'),
   "sampleMimeType": zod.string().describe('MIME type of the audio sample (e.g. audio\/wav, audio\/mpeg)')
+})
+
+
+/**
+ * Uploads a long audio sample (up to ~150MB) for Professional Voice Cloning. The raw audio bytes are sent as the request body and metadata is passed as query parameters. The returned voice starts in the "training" state and becomes "ready" once ElevenLabs finishes fine-tuning, which can take hours.
+
+ * @summary Clone a high-accuracy voice from a long audio sample (async training)
+ */
+
+
+
+export const CreateProfessionalVoiceQueryParams = zod.object({
+  "name": zod.coerce.string().min(1),
+  "description": zod.coerce.string().optional()
 })
 
 

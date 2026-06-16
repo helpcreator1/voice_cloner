@@ -1,1 +1,2 @@
-- [ElevenLabs runtime credentials](elevenlabs-runtime-credentials.md) — deployed app needs a user API key or connector; managed-billing external API is agent-side only, not runtime.
+- [ElevenLabs PVC](elevenlabs-pvc.md) — Professional Voice Cloning needs NO verification on this account; flow + terminal state `fine_tuned`, samples ≥30s, stream large uploads.
+- [Secrets in sandbox](env-secrets-in-sandbox.md) — code_execution notebook can't see project env secrets; use the bash tool (`$VAR`) for secret-bearing calls.

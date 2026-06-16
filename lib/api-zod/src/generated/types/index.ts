@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './createProfessionalVoiceParams';
 export * from './error';
 export * from './generation';
 export * from './generationInput';
@@ -13,3 +14,5 @@ export * from './healthStatus';
 export * from './summary';
 export * from './voice';
 export * from './voiceInput';
+export * from './voiceStatus';
+export * from './voiceType';

@@ -8,6 +8,8 @@ export const voicesTable = pgTable("voices", {
   name: text("name").notNull(),
   description: text("description"),
   previewUrl: text("preview_url"),
+  type: text("type").notNull().default("instant"),
+  status: text("status").notNull().default("ready"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

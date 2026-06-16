@@ -63,6 +63,15 @@ router.post("/generations", generateLimiter, async (req, res): Promise<void> => 
     return;
   }
 
+  if (voice.status !== "ready") {
+    const reason =
+      voice.status === "failed"
+        ? "This voice failed to train and can't be used."
+        : "This voice is still training. Please wait until it's ready before generating speech.";
+    res.status(409).json({ error: reason });
+    return;
+  }
+
   try {
     const audio = await textToSpeech({ voiceId: voice.voiceId, text });
 

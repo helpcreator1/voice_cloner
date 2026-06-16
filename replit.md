@@ -1,6 +1,6 @@
 # Echo — Voice Cloner
 
-Upload or record a short voice sample, clone it via ElevenLabs, then type any text and hear it spoken back in that cloned voice.
+Clone a voice via ElevenLabs two ways — Instant (a short sample, ready in seconds) or Professional (a long sample up to ~150MB for studio-grade accuracy, trained asynchronously) — then type any text and hear it spoken back in that cloned voice.
 
 ## Run & Operate
 
@@ -31,14 +31,15 @@ Upload or record a short voice sample, clone it via ElevenLabs, then type any te
 
 ## Architecture decisions
 
-- ElevenLabs powers voice cloning (`/v1/voices/add`) and TTS (`/v1/text-to-speech`). Requires a PAID ElevenLabs plan for Instant Voice Cloning. Key stored as `ELEVENLABS_API_KEY` secret.
-- Audio samples are sent to the API as base64 JSON (no file-upload/object-storage); generated audio is stored as Postgres `bytea` and served via `GET /api/audio/:id`.
+- ElevenLabs powers cloning and TTS. Instant cloning uses `/v1/voices/add`; Professional Voice Cloning (PVC) uses `/v1/voices/pvc` → `/v1/voices/pvc/{id}/samples` (each sample ≥30s) → `/v1/voices/pvc/{id}/train`, then polls `GET /v1/voices/{id}` where `fine_tuning.state.eleven_multilingual_v2 === "fine_tuned"` means ready. TTS via `/v1/text-to-speech`. Requires a PAID ElevenLabs plan. Key stored as `ELEVENLABS_API_KEY` secret.
+- Voices carry a `type` (`instant`|`professional`) and `status` (`ready`|`training`|`failed`). Instant voices are `ready` immediately; professional voices start `training` and flip to `ready` lazily — `GET /api/voices` live-syncs any training voice from ElevenLabs. Generating speech with a non-ready voice returns 409.
+- Instant samples are sent to the API as base64 JSON. Professional samples (up to ~150MB) stream as a raw `application/octet-stream` body straight to a temp file (no base64 inflation, manual backpressure, 150MB cap) and upload to ElevenLabs via `fs.openAsBlob`. Generated audio is stored as Postgres `bytea` and served via `GET /api/audio/:id`.
 - Generations keep a `voiceName` snapshot and use `ON DELETE SET NULL` so deleting a voice doesn't delete its past generations.
 - Costly endpoints (clone, generate) are protected by a simple in-memory per-IP rate limiter. There is NO user auth — `/api/audio/:id` and all endpoints are public.
 
 ## Product
 
-Two pages: Studio (clone a voice in step 1, generate speech in step 2) and Library (manage cloned voices and past generations with playback/download/delete).
+Two pages: Studio (clone a voice in step 1 — Instant or Professional via a mode toggle — then generate speech in step 2) and Library (manage cloned voices and past generations with playback/download/delete; voices show a status badge and the list polls while any voice is training).
 
 ## User preferences
 
@@ -47,8 +48,9 @@ Two pages: Studio (clone a voice in step 1, generate speech in step 2) and Libra
 ## Gotchas
 
 - Instant Voice Cloning fails without a paid ElevenLabs plan — the API surfaces a clear upgrade message.
-- JSON body limit raised to 25mb in `app.ts` to accommodate base64 audio samples.
-- No user auth: if deployed publicly, anyone can spend the owner's ElevenLabs quota (rate limiting mitigates but does not eliminate this).
+- JSON body limit raised to 25mb in `app.ts` to accommodate base64 audio samples (instant path). Professional uploads bypass the JSON parser (octet-stream) so the 25mb limit does not apply to them.
+- Professional Voice Cloning training is asynchronous and can take hours; the voice stays `training` until ElevenLabs reports `fine_tuned`. On this account PVC needs NO voice verification.
+- No user auth: if deployed publicly, anyone can spend the owner's ElevenLabs quota. Costly endpoints are rate-limited per IP (instant 5/min, professional 2/min), but each professional clone also consumes a PVC training slot — rate limiting mitigates but does not eliminate this risk.
 
 ## Pointers
 

@@ -1,3 +1,5 @@
+import { openAsBlob } from "node:fs";
+
 const BASE_URL = "https://api.elevenlabs.io/v1";
 
 export class ElevenLabsError extends Error {
@@ -139,4 +141,105 @@ async function readError(res: Response): Promise<string> {
   } catch {
     return res.statusText;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Professional Voice Cloning (PVC) — handles long samples (up to hours of
+// audio) for high-accuracy clones. Training is asynchronous (can take hours).
+// On this account PVC requires no voice verification.
+// ---------------------------------------------------------------------------
+
+/** Create an empty PVC voice. Returns the provider voice id. */
+export async function createProfessionalVoice(params: {
+  name: string;
+  language?: string;
+}): Promise<string> {
+  const res = await fetch(`${BASE_URL}/voices/pvc`, {
+    method: "POST",
+    headers: { "xi-api-key": getApiKey(), "Content-Type": "application/json" },
+    body: JSON.stringify({ name: params.name, language: params.language ?? "en" }),
+  });
+  if (!res.ok) {
+    throw new ElevenLabsError(res.status, await readError(res));
+  }
+  const data = (await res.json()) as { voice_id: string };
+  return data.voice_id;
+}
+
+/** Upload a single audio sample (must be >= 30s) to a PVC voice. Streams from disk. */
+export async function uploadProfessionalSample(params: {
+  voiceId: string;
+  filePath: string;
+  mimeType: string;
+}): Promise<void> {
+  const ext = mimeToExt(params.mimeType);
+  const blob = await openAsBlob(params.filePath, { type: params.mimeType });
+  const form = new FormData();
+  form.append("files", blob, `sample.${ext}`);
+
+  const res = await fetch(`${BASE_URL}/voices/pvc/${params.voiceId}/samples`, {
+    method: "POST",
+    headers: { "xi-api-key": getApiKey() },
+    body: form,
+  });
+  if (!res.ok) {
+    throw new ElevenLabsError(res.status, await readError(res));
+  }
+}
+
+/** Kick off asynchronous fine-tuning for a PVC voice. */
+export async function trainProfessionalVoice(voiceId: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}/voices/pvc/${voiceId}/train`, {
+    method: "POST",
+    headers: { "xi-api-key": getApiKey(), "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  if (!res.ok) {
+    throw new ElevenLabsError(res.status, await readError(res));
+  }
+}
+
+export type TrainingStatus = "training" | "ready" | "failed";
+
+// ElevenLabs reports the terminal success of fine-tuning for a model as the
+// exact state "fine_tuned". Match it precisely — a broad regex risks treating
+// in-progress states like "ready_for_training" as done.
+const READY_STATES = new Set(["fine_tuned"]);
+const FAILED_STATE_RE = /fail|error|cancel/i;
+
+/**
+ * Query the live fine-tuning state of a (professional) voice. We key off the
+ * TTS model used for generation (eleven_multilingual_v2) but also scan all
+ * model states defensively so we don't get stuck if the success/failure label
+ * shifts across models.
+ */
+export async function getVoiceTrainingState(voiceId: string): Promise<{
+  status: TrainingStatus;
+  previewUrl: string | null;
+}> {
+  const res = await fetch(`${BASE_URL}/voices/${voiceId}`, {
+    headers: { "xi-api-key": getApiKey() },
+  });
+  if (!res.ok) {
+    throw new ElevenLabsError(res.status, await readError(res));
+  }
+  const data = (await res.json()) as {
+    preview_url?: string | null;
+    fine_tuning?: { state?: Record<string, string> };
+  };
+
+  const states = data.fine_tuning?.state ?? {};
+  const target = states["eleven_multilingual_v2"];
+  const allValues = Object.values(states).filter(
+    (s): s is string => typeof s === "string",
+  );
+
+  let status: TrainingStatus = "training";
+  if (typeof target === "string" && READY_STATES.has(target)) {
+    status = "ready";
+  } else if (allValues.some((s) => FAILED_STATE_RE.test(s))) {
+    status = "failed";
+  }
+
+  return { status, previewUrl: data.preview_url ?? null };
 }

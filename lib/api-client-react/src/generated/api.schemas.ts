@@ -13,6 +13,30 @@ export interface Error {
   error: string;
 }
 
+/**
+ * Cloning method used for this voice
+ */
+export type VoiceType = typeof VoiceType[keyof typeof VoiceType];
+
+
+export const VoiceType = {
+  instant: 'instant',
+  professional: 'professional',
+} as const;
+
+/**
+ * Readiness state. Instant voices are "ready" immediately. Professional voices train asynchronously and become "ready" once done.
+
+ */
+export type VoiceStatus = typeof VoiceStatus[keyof typeof VoiceStatus];
+
+
+export const VoiceStatus = {
+  ready: 'ready',
+  training: 'training',
+  failed: 'failed',
+} as const;
+
 export interface Voice {
   id: number;
   /** Provider voice identifier */
@@ -25,6 +49,11 @@ export interface Voice {
      * @nullable
      */
   previewUrl?: string | null;
+  /** Cloning method used for this voice */
+  type: VoiceType;
+  /** Readiness state. Instant voices are "ready" immediately. Professional voices train asynchronously and become "ready" once done.
+   */
+  status: VoiceStatus;
   createdAt: string;
 }
 
@@ -63,4 +92,12 @@ export interface Summary {
   /** @nullable */
   lastGeneratedAt?: string | null;
 }
+
+export type CreateProfessionalVoiceParams = {
+/**
+ * @minLength 1
+ */
+name: string;
+description?: string;
+};
 
