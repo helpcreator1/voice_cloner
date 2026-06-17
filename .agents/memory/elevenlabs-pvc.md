@@ -36,3 +36,13 @@ Calling `POST /v1/voices/pvc/{id}/train` during this window returns `{"status":"
 **Why:** confirmed live — a 58-min sample sat with `is_allowed_to_fine_tune:false` + all `not_started` after train was called; re-calling train still returned ok and changed nothing while processing was incomplete.
 
 **How to apply:** make the status poll self-healing. In `GET /voices`, when a training voice reports `is_allowed_to_fine_tune === true` AND no model state has left `"not_started"`, (re-)issue `/train`. It's idempotent (returns ok), so it's safe to call on every poll until a model state advances. This covers both possibilities (ElevenLabs may or may not auto-start after processing) without harm.
+
+## A single very large sample can stall processing forever — split into ~10-min clips
+
+One giant PVC sample (observed: a 58-min / 84MB single mp3) can get stuck in processing **indefinitely** — after ~22h it still had `samples[0].transcription:false`, `is_allowed_to_fine_tune:false`, `dataset_duration_seconds:null`, all states `not_started`, and NO error surfaced (`verification_failures:[]`, `message:{}`). The self-healing train-kick can't help because `is_allowed_to_fine_tune` never flips true.
+
+**Why:** ElevenLabs' transcribe+slice step appears to choke on one oversized sample and never completes, with no failure signal.
+
+**How to apply:** upload the recording as **several shorter clips** (≈10 min each) instead of one huge file — ElevenLabs processes many small samples far more reliably. The samples endpoint accepts repeated POSTs (one file per call) and appends; total dataset duration sums across them.
+
+**Recovering audio without re-upload:** the original sample audio can be downloaded back from ElevenLabs via `GET /v1/voices/{voiceId}/samples/{sampleId}/audio` (returns the exact bytes). So a stuck clone can be rebuilt server-side: download the sample → `ffmpeg -f segment -segment_time 600 -c copy` to split → create a fresh PVC voice → upload each chunk → repoint the DB row to the new `voice_id` → delete the old stuck voice. (ffmpeg segment via `-c copy` is slow in this container and may exceed a 60s shell timeout mid-run, silently dropping the final chunk — verify the chunk durations SUM to the original and extract any missing tail with `-ss <offset> -i ... -c copy`.)
