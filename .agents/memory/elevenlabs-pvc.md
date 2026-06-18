@@ -37,12 +37,18 @@ Calling `POST /v1/voices/pvc/{id}/train` during this window returns `{"status":"
 
 **How to apply:** make the status poll self-healing. In `GET /voices`, when a training voice reports `is_allowed_to_fine_tune === true` AND no model state has left `"not_started"`, (re-)issue `/train`. It's idempotent (returns ok), so it's safe to call on every poll until a model state advances. This covers both possibilities (ElevenLabs may or may not auto-start after processing) without harm.
 
-## A single very large sample can stall processing forever — split into ~10-min clips
+## PVC sample processing never ran on this account — Instant cloning is the reliable path
 
-One giant PVC sample (observed: a 58-min / 84MB single mp3) can get stuck in processing **indefinitely** — after ~22h it still had `samples[0].transcription:false`, `is_allowed_to_fine_tune:false`, `dataset_duration_seconds:null`, all states `not_started`, and NO error surfaced (`verification_failures:[]`, `message:{}`). The self-healing train-kick can't help because `is_allowed_to_fine_tune` never flips true.
+**The big finding (corrects an earlier wrong guess about file size):** on this account, uploaded PVC samples are **never processed by ElevenLabs at all**, regardless of how they're uploaded. Two separate voices both sat frozen at the pre-processing stage for 16–22h+ with `samples[].transcription` absent, `is_allowed_to_fine_tune:false`, `dataset_duration_seconds:null`, every `fine_tuning.state` = `not_started`, and **no error** (`verification_failures:[]`, `message:{}`):
+- a single 58-min / 84MB mp3, AND
+- the SAME audio re-uploaded as six ~10-min clips.
 
-**Why:** ElevenLabs' transcribe+slice step appears to choke on one oversized sample and never completes, with no failure signal.
+So splitting a large sample into smaller clips **does NOT help** — file size was a red herring. The self-healing train-kick can't help either, because `is_allowed_to_fine_tune` never flips true.
 
-**How to apply:** upload the recording as **several shorter clips** (≈10 min each) instead of one huge file — ElevenLabs processes many small samples far more reliably. The samples endpoint accepts repeated POSTs (one file per call) and appends; total dataset duration sums across them.
+Ruled out: it is **not** a verification issue (`voice_verification.requires_verification:false`) and **not** a plan issue (tier `scale_2024_08_10`, `can_use_professional_voice_cloning:true`, `professional_voice_limit:10`). The transcribe+slice pipeline simply does not run for this account's PVC uploads. Treat PVC as effectively non-functional here until ElevenLabs support is involved — do not promise a user it will finish.
 
-**Recovering audio without re-upload:** the original sample audio can be downloaded back from ElevenLabs via `GET /v1/voices/{voiceId}/samples/{sampleId}/audio` (returns the exact bytes). So a stuck clone can be rebuilt server-side: download the sample → `ffmpeg -f segment -segment_time 600 -c copy` to split → create a fresh PVC voice → upload each chunk → repoint the DB row to the new `voice_id` → delete the old stuck voice. (ffmpeg segment via `-c copy` is slow in this container and may exceed a 60s shell timeout mid-run, silently dropping the final chunk — verify the chunk durations SUM to the original and extract any missing tail with `-ss <offset> -i ... -c copy`.)
+**Working alternative — Instant Voice Cloning (`POST /v1/voices/add`):** returns a ready voice in seconds and generates speech fine (verified end-to-end via the app: generate → `/api/audio/:id` returns valid mp3). **Hard limit: each uploaded file must be ≤ 11MB** — over that returns 400 `upload_file_size_exceeded`. At this account's ~192 kbps, ~5 min ≈ 7MB is safe; trim with `ffmpeg -ss 0 -t 300 -i in.mp3 -c copy out.mp3`.
+
+**Recovering audio without re-upload:** original sample bytes can be downloaded back via `GET /v1/voices/{voiceId}/samples/{sampleId}/audio`. Useful to rebuild a clone from a stuck PVC voice without asking the user to re-upload.
+
+**Container gotcha:** `/tmp` is wiped between separate bash tool calls here — do download → trim → create → test in ONE command. Also `ffmpeg -f segment -c copy` is slow and can exceed a 60s shell timeout mid-run, silently dropping the final segment.
