@@ -96,6 +96,19 @@ export interface Summary {
   lastGeneratedAt?: string | null;
 }
 
+export interface SettingsStatus {
+  /** Whether an ElevenLabs API key is stored */
+  elevenLabsConfigured: boolean;
+}
+
+export interface SettingsInput {
+  /**
+     * Your ElevenLabs API key
+     * @minLength 1
+     */
+  elevenLabsApiKey: string;
+}
+
 export type CreateProfessionalVoiceParams = {
 /**
  * @minLength 1

@@ -355,6 +355,12 @@ router.delete("/voices/:voiceId", async (req, res): Promise<void> => {
 });
 
 function cloneErrorMessage(err: ElevenLabsError): string {
+  // 503 = key not configured. Surface the "add your key on Settings" message
+  // verbatim (its text happens to contain "voice cloning", so it must be
+  // handled before the plan-related checks below).
+  if (err.status === 503) {
+    return err.message;
+  }
   if (err.status === 401) {
     return "ElevenLabs rejected the API key. Check that it is valid.";
   }
@@ -368,6 +374,9 @@ function cloneErrorMessage(err: ElevenLabsError): string {
 }
 
 function pvcErrorMessage(err: ElevenLabsError): string {
+  if (err.status === 503) {
+    return err.message;
+  }
   if (err.status === 401) {
     return "ElevenLabs rejected the API key. Check that it is valid.";
   }

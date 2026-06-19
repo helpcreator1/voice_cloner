@@ -11,6 +11,8 @@ export * from './error';
 export * from './generation';
 export * from './generationInput';
 export * from './healthStatus';
+export * from './settingsInput';
+export * from './settingsStatus';
 export * from './summary';
 export * from './voice';
 export * from './voiceInput';

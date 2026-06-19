@@ -16,6 +16,8 @@ tags:
     description: Speech generation operations
   - name: stats
     description: Summary statistics
+  - name: settings
+    description: Runtime configuration (provider API keys)
 paths:
   /healthz:
     get:
@@ -63,6 +65,12 @@ paths:
                 $ref: "#/components/schemas/Voice"
         "400":
           description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: ElevenLabs API key not configured (set it on the Settings page)
           content:
             application/json:
               schema:
@@ -132,6 +140,12 @@ paths:
                 $ref: "#/components/schemas/Error"
         "429":
           description: Too many requests
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: ElevenLabs API key not configured (set it on the Settings page)
           content:
             application/json:
               schema:
@@ -211,6 +225,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "503":
+          description: ElevenLabs API key not configured (set it on the Settings page)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "502":
           description: Generation provider error
           content:
@@ -249,6 +269,51 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Summary"
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get configuration status
+      description: >
+        Returns whether provider API keys are configured. The keys themselves
+        are never returned.
+      responses:
+        "200":
+          description: Configuration status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsStatus"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Save the ElevenLabs API key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsInput"
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettingsStatus"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: clearSettings
+      tags: [settings]
+      summary: Remove the stored ElevenLabs API key
+      responses:
+        "204":
+          description: Cleared
 components:
   schemas:
     HealthStatus:
@@ -349,3 +414,18 @@ components:
           type: integer
         lastGeneratedAt:
           type: ["string", "null"]
+    SettingsStatus:
+      type: object
+      required: [elevenLabsConfigured]
+      properties:
+        elevenLabsConfigured:
+          type: boolean
+          description: Whether an ElevenLabs API key is stored
+    SettingsInput:
+      type: object
+      required: [elevenLabsApiKey]
+      properties:
+        elevenLabsApiKey:
+          type: string
+          minLength: 1
+          description: Your ElevenLabs API key

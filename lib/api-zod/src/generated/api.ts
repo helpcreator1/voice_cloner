@@ -117,3 +117,28 @@ export const GetSummaryResponse = zod.object({
 })
 
 
+/**
+ * Returns whether provider API keys are configured. The keys themselves are never returned.
+
+ * @summary Get configuration status
+ */
+export const GetSettingsResponse = zod.object({
+  "elevenLabsConfigured": zod.boolean().describe('Whether an ElevenLabs API key is stored')
+})
+
+
+/**
+ * @summary Save the ElevenLabs API key
+ */
+
+
+
+export const UpdateSettingsBody = zod.object({
+  "elevenLabsApiKey": zod.string().min(1).describe('Your ElevenLabs API key')
+})
+
+export const UpdateSettingsResponse = zod.object({
+  "elevenLabsConfigured": zod.boolean().describe('Whether an ElevenLabs API key is stored')
+})
+
+

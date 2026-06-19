@@ -1,14 +1,18 @@
 import { useRef, useState } from "react";
+import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListVoices,
   useCreateVoice,
   useCreateGeneration,
+  useGetSettings,
   getListVoicesQueryKey,
   getListGenerationsQueryKey,
   getGetSummaryQueryKey,
+  getGetSettingsQueryKey,
   type Voice,
 } from "@workspace/api-client-react";
+import { apiErrorMessage } from "@/lib/apiError";
 import { AudioRecorder, AudioData } from "@/components/audio/AudioRecorder";
 import { AudioPlayer } from "@/components/audio/AudioPlayer";
 import { Button } from "@/components/ui/button";
@@ -42,15 +46,15 @@ type CloneMode = "instant" | "professional";
 // primary language so its accent is natural; generation can still target any
 // language the TTS model supports (eleven_v3 covers 70+, incl. Urdu & Pashto).
 const PRO_LANGUAGES = [
-  { code: "ur", label: "Urdu" },
   { code: "en", label: "English" },
-  { code: "hi", label: "Hindi" },
-  { code: "ar", label: "Arabic" },
-  { code: "ps", label: "Pashto" },
   { code: "es", label: "Spanish" },
   { code: "fr", label: "French" },
   { code: "de", label: "German" },
   { code: "pt", label: "Portuguese" },
+  { code: "ar", label: "Arabic" },
+  { code: "hi", label: "Hindi" },
+  { code: "ur", label: "Urdu" },
+  { code: "ps", label: "Pashto" },
   { code: "tr", label: "Turkish" },
 ];
 
@@ -72,6 +76,11 @@ export default function Studio() {
   const createVoice = useCreateVoice();
   const createGeneration = useCreateGeneration();
 
+  const { data: settings, isLoading: isLoadingSettings } = useGetSettings({
+    query: { queryKey: getGetSettingsQueryKey() },
+  });
+  const elevenLabsConfigured = settings?.elevenLabsConfigured ?? false;
+
   // Clone state
   const [mode, setMode] = useState<CloneMode>("instant");
   const [audioData, setAudioData] = useState<AudioData | null>(null);
@@ -80,7 +89,7 @@ export default function Studio() {
 
   // Professional upload state
   const [proFile, setProFile] = useState<File | null>(null);
-  const [proLanguage, setProLanguage] = useState("ur");
+  const [proLanguage, setProLanguage] = useState("en");
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const proFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -121,10 +130,13 @@ export default function Studio() {
           setAudioData(null);
           setSelectedVoiceId(newVoice.id.toString());
         },
-        onError: () => {
+        onError: (err) => {
           toast({
             title: "Error cloning voice",
-            description: "Something went wrong. Please try again.",
+            description: apiErrorMessage(
+              err,
+              "Something went wrong. Please try again.",
+            ),
             variant: "destructive",
           });
         },
@@ -203,10 +215,13 @@ export default function Studio() {
             description: "Your audio is ready to play!",
           });
         },
-        onError: () => {
+        onError: (err) => {
           toast({
             title: "Generation Failed",
-            description: "Could not generate speech. Try again.",
+            description: apiErrorMessage(
+              err,
+              "Could not generate speech. Try again.",
+            ),
             variant: "destructive",
           });
         },
@@ -228,6 +243,21 @@ export default function Studio() {
           accuracy from a long recording — then type anything to hear it back.
         </p>
       </header>
+
+      {!isLoadingSettings && !elevenLabsConfigured && (
+        <Link
+          href="/settings"
+          className="flex items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-5 py-4 text-sm text-amber-200 hover:bg-amber-500/15 transition-colors"
+        >
+          <AlertTriangle className="w-5 h-5 shrink-0 text-amber-400" />
+          <span className="flex-1">
+            <span className="font-semibold">No API key configured.</span> Add
+            your ElevenLabs API key in Settings to enable cloning and speech
+            generation.
+          </span>
+          <span className="font-semibold whitespace-nowrap">Open Settings →</span>
+        </Link>
+      )}
 
       <div className="grid md:grid-cols-2 gap-8 items-start">
         {/* Step 1: Clone */}

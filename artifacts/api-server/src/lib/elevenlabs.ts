@@ -1,4 +1,5 @@
 import { openAsBlob } from "node:fs";
+import { getElevenLabsApiKey } from "./settings";
 
 const BASE_URL = "https://api.elevenlabs.io/v1";
 
@@ -11,12 +12,15 @@ export class ElevenLabsError extends Error {
   }
 }
 
-function getApiKey(): string {
-  const key = process.env.ELEVENLABS_API_KEY;
+// The key is read from the settings store (entered on the Settings page), not
+// from the environment — see lib/settings.ts. Fetched per call so a key saved
+// at runtime takes effect immediately without a restart.
+async function getApiKey(): Promise<string> {
+  const key = await getElevenLabsApiKey();
   if (!key) {
     throw new ElevenLabsError(
       503,
-      "ElevenLabs API key is not configured on the server.",
+      "ElevenLabs API key is not configured. Add your key on the Settings page to enable voice cloning and speech generation.",
     );
   }
   return key;
@@ -44,9 +48,10 @@ export async function cloneVoice(params: {
   });
   form.append("files", blob, `sample.${ext}`);
 
+  const apiKey = await getApiKey();
   const res = await fetch(`${BASE_URL}/voices/add`, {
     method: "POST",
-    headers: { "xi-api-key": getApiKey() },
+    headers: { "xi-api-key": apiKey },
     body: form,
   });
 
@@ -60,7 +65,7 @@ export async function cloneVoice(params: {
   let previewUrl: string | null = null;
   try {
     const detail = await fetch(`${BASE_URL}/voices/${voiceId}`, {
-      headers: { "xi-api-key": getApiKey() },
+      headers: { "xi-api-key": apiKey },
     });
     if (detail.ok) {
       const detailData = (await detail.json()) as { preview_url?: string };
@@ -77,12 +82,13 @@ export async function textToSpeech(params: {
   voiceId: string;
   text: string;
 }): Promise<Buffer> {
+  const apiKey = await getApiKey();
   const res = await fetch(
     `${BASE_URL}/text-to-speech/${params.voiceId}?output_format=mp3_44100_128`,
     {
       method: "POST",
       headers: {
-        "xi-api-key": getApiKey(),
+        "xi-api-key": apiKey,
         "Content-Type": "application/json",
         Accept: "audio/mpeg",
       },
@@ -105,9 +111,10 @@ export async function textToSpeech(params: {
 }
 
 export async function deleteVoice(voiceId: string): Promise<void> {
+  const apiKey = await getApiKey();
   const res = await fetch(`${BASE_URL}/voices/${voiceId}`, {
     method: "DELETE",
-    headers: { "xi-api-key": getApiKey() },
+    headers: { "xi-api-key": apiKey },
   });
   if (!res.ok && res.status !== 404) {
     throw new ElevenLabsError(res.status, await readError(res));
@@ -157,9 +164,10 @@ export async function createProfessionalVoice(params: {
   name: string;
   language?: string;
 }): Promise<string> {
+  const apiKey = await getApiKey();
   const res = await fetch(`${BASE_URL}/voices/pvc`, {
     method: "POST",
-    headers: { "xi-api-key": getApiKey(), "Content-Type": "application/json" },
+    headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({ name: params.name, language: params.language ?? "en" }),
   });
   if (!res.ok) {
@@ -180,9 +188,10 @@ export async function uploadProfessionalSample(params: {
   const form = new FormData();
   form.append("files", blob, `sample.${ext}`);
 
+  const apiKey = await getApiKey();
   const res = await fetch(`${BASE_URL}/voices/pvc/${params.voiceId}/samples`, {
     method: "POST",
-    headers: { "xi-api-key": getApiKey() },
+    headers: { "xi-api-key": apiKey },
     body: form,
   });
   if (!res.ok) {
@@ -192,9 +201,10 @@ export async function uploadProfessionalSample(params: {
 
 /** Kick off asynchronous fine-tuning for a PVC voice. */
 export async function trainProfessionalVoice(voiceId: string): Promise<void> {
+  const apiKey = await getApiKey();
   const res = await fetch(`${BASE_URL}/voices/pvc/${voiceId}/train`, {
     method: "POST",
-    headers: { "xi-api-key": getApiKey(), "Content-Type": "application/json" },
+    headers: { "xi-api-key": apiKey, "Content-Type": "application/json" },
     body: JSON.stringify({}),
   });
   if (!res.ok) {
@@ -222,8 +232,9 @@ export async function getVoiceTrainingState(voiceId: string): Promise<{
   previewUrl: string | null;
   needsTrainKick: boolean;
 }> {
+  const apiKey = await getApiKey();
   const res = await fetch(`${BASE_URL}/voices/${voiceId}`, {
-    headers: { "xi-api-key": getApiKey() },
+    headers: { "xi-api-key": apiKey },
   });
   if (!res.ok) {
     throw new ElevenLabsError(res.status, await readError(res));

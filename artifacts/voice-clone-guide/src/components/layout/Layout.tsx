@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { Mic, Library, Waves, PlusCircle } from "lucide-react";
+import { Mic, Library, Waves, Settings as SettingsIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -8,6 +8,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/", label: "Studio", icon: Mic },
     { href: "/library", label: "Library", icon: Library },
+    { href: "/settings", label: "Settings", icon: SettingsIcon },
   ];
 
   return (
