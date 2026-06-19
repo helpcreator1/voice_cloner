@@ -1,4 +1,4 @@
-# Echo — Voice Cloner
+# HelpCreator — Voice Cloner
 
 Clone a voice with ElevenLabs two ways — Instant (a short sample, ready in seconds) or Professional (a long sample up to ~500MB for studio-grade accuracy, trained asynchronously) — then type any text and hear it spoken back in that cloned voice.
 
@@ -37,7 +37,7 @@ This is an open-source, **bring-your-own-key** template: there is no API key bak
 - Settings/key store: `artifacts/api-server/src/lib/settings.ts` (key-value store helpers + `getElevenLabsApiKey`)
 - ElevenLabs client: `artifacts/api-server/src/lib/elevenlabs.ts`
 - Rate limiter: `artifacts/api-server/src/middlewares/rateLimit.ts`
-- Frontend (Echo UI): `artifacts/voice-clone-guide/src/` (Studio, Library, Settings pages). Slug is `voice-clone-guide` (legacy name) but the product is "Echo".
+- Frontend (HelpCreator UI): `artifacts/voice-clone-guide/src/` (Studio, Library, Settings pages). Slug is `voice-clone-guide` (legacy name) but the product is "HelpCreator".
 
 ## Architecture decisions
 

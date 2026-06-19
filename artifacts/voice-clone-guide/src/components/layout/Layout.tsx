@@ -24,7 +24,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             <Waves className="w-6 h-6 text-white" />
           </div>
           <span className="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-white to-white/60 tracking-tight">
-            Echo
+            HelpCreator
           </span>
         </div>
 
